@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Система управління бібліотекою - Структурні патерни</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        padding: 30px;
+      }
+
+      h1 {
+        color: #667eea;
+        text-align: center;
+        margin-bottom: 30px;
+        font-size: 2.5em;
+      }
+
+      .pattern-section {
+        margin-bottom: 40px;
+        padding: 20px;
+        border-radius: 15px;
+        background: #f8f9fa;
+      }
+
+      .pattern-title {
+        color: #764ba2;
+        font-size: 1.8em;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .pattern-badge {
+        background: #667eea;
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 0.6em;
+      }
+
+      .controls {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+      }
+
+      button {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 1em;
+        font-weight: bold;
+        transition: transform 0.2s, box-shadow 0.2s;
+      }
+
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      input,
+      select {
+        padding: 10px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 1em;
+        transition: border-color 0.3s;
+      }
+
+      input:focus,
+      select:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .output {
+        background: white;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        padding: 15px;
+        min-height: 100px;
+        max-height: 300px;
+        overflow-y: auto;
+        font-family: "Courier New", monospace;
+        font-size: 0.9em;
+        line-height: 1.6;
+      }
+
+      .log-entry {
+        padding: 8px;
+        margin-bottom: 5px;
+        border-radius: 5px;
+        animation: slideIn 0.3s ease-out;
+      }
+
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateX(-20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      .log-success {
+        background: #d4edda;
+        color: #155724;
+        border-left: 4px solid #28a745;
+      }
+
+      .log-info {
+        background: #d1ecf1;
+        color: #0c5460;
+        border-left: 4px solid #17a2b8;
+      }
+
+      .log-warning {
+        background: #fff3cd;
+        color: #856404;
+        border-left: 4px solid #ffc107;
+      }
+
+      .log-error {
+        background: #f8d7da;
+        color: #721c24;
+        border-left: 4px solid #dc3545;
+      }
+
+      .book-card {
+        background: white;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 10px;
+        transition: transform 0.2s, box-shadow 0.2s;
+      }
+
+      .book-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      }
+
+      .book-title {
+        font-weight: bold;
+        color: #667eea;
+        font-size: 1.2em;
+        margin-bottom: 5px;
+      }
+
+      .book-author {
+        color: #666;
+        font-style: italic;
+      }
+
+      .decorator-chip {
+        display: inline-block;
+        background: #764ba2;
+        color: white;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 0.8em;
+        margin-right: 5px;
+        margin-top: 5px;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-top: 20px;
+      }
+
+      .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+      }
+
+      .stat-value {
+        font-size: 2em;
+        font-weight: bold;
+        margin-bottom: 5px;
+      }
+
+      .stat-label {
+        font-size: 0.9em;
+        opacity: 0.9;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🏛️ Система управління бібліотекою</h1>
+
+      <!-- PATTERN 1: PROXY -->
+      <div class="pattern-section">
+        <h2 class="pattern-title">
+          <span class="pattern-badge">PROXY</span>
+          Проксі - Контроль доступу
+        </h2>
+        <div class="controls">
+          <input
+            type="text"
+            id="proxyUserId"
+            placeholder="User ID"
+            value="user123"
+          />
+          <input
+            type="text"
+            id="proxyBookId"
+            placeholder="Book ID"
+            value="book001"
+          />
+          <button onclick="testProxy()">Отримати книгу через Proxy</button>
+          <button onclick="testProxyCache()">Тест кешування</button>
+        </div>
+        <div id="proxyOutput" class="output"></div>
+      </div>
+
+      <!-- PATTERN 2: FACADE -->
+      <div class="pattern-section">
+        <h2 class="pattern-title">
+          <span class="pattern-badge">FACADE</span>
+          Фасад - Спрощений інтерфейс
+        </h2>
+        <div class="controls">
+          <input
+            type="text"
+            id="facadeUserId"
+            placeholder="User ID"
+            value="user123"
+          />
+          <input
+            type="text"
+            id="facadeBookId"
+            placeholder="Book ID"
+            value="book001"
+          />
+          <button onclick="testFacade()">Почати читання (1 виклик)</button>
+          <button onclick="testWithoutFacade()">Без фасаду (7 викликів)</button>
+        </div>
+        <div id="facadeOutput" class="output"></div>
+      </div>
+
+      <!-- PATTERN 3: DECORATOR -->
+      <div class="pattern-section">
+        <h2 class="pattern-title">
+          <span class="pattern-badge">DECORATOR</span>
+          Декоратор - Динамічні можливості
+        </h2>
+        <div class="controls">
+          <select id="bookType">
+            <option value="book">Звичайна книга</option>
+            <option value="audiobook">Аудіокнига</option>
+            <option value="scanned">Відсканована</option>
+          </select>
+          <label><input type="checkbox" id="addBookmarks" /> Закладки</label>
+          <label><input type="checkbox" id="addNotes" /> Нотатки</label>
+          <label><input type="checkbox" id="addHighlights" /> Виділення</label>
+          <button onclick="createDecoratedBook()">Створити книгу</button>
+        </div>
+        <div id="decoratorOutput" class="output"></div>
+      </div>
+
+      <!-- PATTERN 4: ADAPTER -->
+      <div class="pattern-section">
+        <h2 class="pattern-title">
+          <span class="pattern-badge">ADAPTER</span>
+          Адаптер - Інтеграція зовнішніх API
+        </h2>
+        <div class="controls">
+          <input
+            type="text"
+            id="searchQuery"
+            placeholder="Назва книги"
+            value="JavaScript"
+          />
+          <button onclick="searchGoogleBooks()">Google Books API</button>
+          <button onclick="searchAmazon()">Amazon API</button>
+          <button onclick="searchAll()">Пошук у всіх джерелах</button>
+        </div>
+        <div id="adapterOutput" class="output"></div>
+      </div>
+
+      <!-- STATISTICS -->
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-value" id="statProxyCalls">0</div>
+          <div class="stat-label">Викликів через Proxy</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statCacheHits">0</div>
+          <div class="stat-label">Кеш попадань</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statFacadeCalls">0</div>
+          <div class="stat-label">Викликів Facade</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statDecorated">0</div>
+          <div class="stat-label">Декорованих книг</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ============================================================================
+      // СТАТИСТИКА
+      // ============================================================================
+      const stats = {
+        proxyCalls: 0,
+        cacheHits: 0,
+        facadeCalls: 0,
+        decoratedBooks: 0,
+      };
+
+      function updateStats() {
+        document.getElementById("statProxyCalls").textContent =
+          stats.proxyCalls;
+        document.getElementById("statCacheHits").textContent = stats.cacheHits;
+        document.getElementById("statFacadeCalls").textContent =
+          stats.facadeCalls;
+        document.getElementById("statDecorated").textContent =
+          stats.decoratedBooks;
+      }
+
+      function log(elementId, message, type = "info") {
+        const output = document.getElementById(elementId);
+        const entry = document.createElement("div");
+        entry.className = `log-entry log-${type}`;
+        entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+        output.appendChild(entry);
+        output.scrollTop = output.scrollHeight;
+      }
+
+      // ============================================================================
+      // PATTERN 1: PROXY
+      // ============================================================================
+
+      // База даних (Імітація)
+      const database = {
+        book001: {
+          id: "book001",
+          title: "1984",
+          author: "George Orwell",
+          content: "It was a bright cold day...",
+        },
+        book002: {
+          id: "book002",
+          title: "Brave New World",
+          author: "Aldous Huxley",
+          content: "A squat grey building...",
+        },
+        book003: {
+          id: "book003",
+          title: "Fahrenheit 451",
+          author: "Ray Bradbury",
+          content: "It was a pleasure to burn...",
+        },
+      };
+
+      // Subject (Інтерфейс)
+      class IBookAccess {
+        getBook(bookId) {
+          throw new Error("Method must be implemented");
+        }
+      }
+
+      // RealSubject - Реальне сховище
+      class BookStorage extends IBookAccess {
+        getBook(bookId) {
+          log(
+            "proxyOutput",
+            `📚 BookStorage: Запит до БД для книги ${bookId}`,
+            "info"
+          );
+          const book = database[bookId];
+          if (book) {
+            // Імітація затримки бази даних
+            log("proxyOutput", `⏱️ Database query: 500ms`, "warning");
+            return book;
+          }
+          throw new Error(`Book ${bookId} not found`);
+        }
+      }
+
+      // Контроль доступу
+      class AccessControl {
+        hasPermission(userId, bookId) {
+          // Імітація перевірки прав
+          return userId && userId !== "banned_user";
+        }
+      }
+
+      // Proxy
+      class BookAccessProxy extends IBookAccess {
+        constructor() {
+          super();
+          this.realSubject = new BookStorage();
+          this.accessControl = new AccessControl();
+          this.cache = new Map();
+          this.accessLog = [];
+        }
+
+        getBook(userId, bookId) {
+          stats.proxyCalls++;
+          updateStats();
+
+          log(
+            "proxyOutput",
+            `🔐 Proxy: Перевірка доступу для користувача ${userId}`,
+            "info"
+          );
+
+          // Protection Proxy - Перевірка прав
+          if (!this.accessControl.hasPermission(userId, bookId)) {
+            log("proxyOutput", `❌ Access Denied для ${userId}`, "error");
+            throw new Error("Access denied");
+          }
+
+          log("proxyOutput", `✅ Доступ дозволено`, "success");
+
+          // Caching Proxy - Перевірка кешу
+          const cacheKey = bookId;
+          if (this.cache.has(cacheKey)) {
+            stats.cacheHits++;
+            updateStats();
+            log("proxyOutput", `⚡ Cache HIT! Книга з кешу (1ms)`, "success");
+            return this.cache.get(cacheKey);
+          }
+
+          log("proxyOutput", `💾 Cache MISS - запит до бази даних`, "warning");
+
+          // Virtual Proxy - Виклик реального об'єкта
+          const book = this.realSubject.getBook(bookId);
+
+          // Збереження в кеш
+          this.cache.set(cacheKey, book);
+          log("proxyOutput", `💾 Книга збережена в кеш`, "info");
+
+          // Logging Proxy
+          this.accessLog.push({
+            userId,
+            bookId,
+            timestamp: new Date(),
+            action: "GET",
+          });
+          log("proxyOutput", `📝 Операція залогована`, "info");
+
+          return book;
+        }
+      }
+
+      const bookProxy = new BookAccessProxy();
+
+      function testProxy() {
+        const userId = document.getElementById("proxyUserId").value;
+        const bookId = document.getElementById("proxyBookId").value;
+
+        document.getElementById("proxyOutput").innerHTML = "";
+
+        try {
+          const book = bookProxy.getBook(userId, bookId);
+          log(
+            "proxyOutput",
+            `📖 Результат: "${book.title}" від ${book.author}`,
+            "success"
+          );
+        } catch (error) {
+          log("proxyOutput", `❌ Помилка: ${error.message}`, "error");
+        }
+      }
+
+      function testProxyCache() {
+        document.getElementById("proxyOutput").innerHTML = "";
+        const bookId = "book001";
+
+        log("proxyOutput", `=== ТЕСТ КЕШУВАННЯ ===`, "info");
+        log("proxyOutput", `Перший запит (без кешу):`, "info");
+        bookProxy.getBook("user123", bookId);
+
+        setTimeout(() => {
+          log("proxyOutput", `\nДругий запит (з кешу):`, "info");
+          bookProxy.getBook("user123", bookId);
+        }, 1000);
+      }
+
+      // ============================================================================
+      // PATTERN 2: FACADE
+      // ============================================================================
+
+      // Підсистеми
+      class Authorization {
+        validateToken(userId) {
+          log(
+            "facadeOutput",
+            `🔑 Authorization: Перевірка токену ${userId}`,
+            "info"
+          );
+          return userId !== "invalid";
+        }
+
+        checkAccess(userId, bookId) {
+          log(
+            "facadeOutput",
+            `🔐 Authorization: Перевірка прав доступу`,
+            "info"
+          );
+          return true;
+        }
+      }
+
+      class BookService {
+        getBook(bookId) {
+          log(
+            "facadeOutput",
+            `📚 BookService: Отримання книги ${bookId}`,
+            "info"
+          );
+          return database[bookId];
+        }
+      }
+
+      class ProgressService {
+        createSession(userId, bookId) {
+          log(
+            "facadeOutput",
+            `📊 ProgressService: Створення сесії читання`,
+            "info"
+          );
+          return {
+            sessionId: Math.random().toString(36).substr(2, 9),
+            userId,
+            bookId,
+          };
+        }
+      }
+
+      class BookReader {
+        openBook(bookId) {
+          log("facadeOutput", `📖 BookReader: Відкриття книги`, "info");
+          return { status: "opened", bookId };
+        }
+      }
+
+      class Statistics {
+        updateStats(session) {
+          log("facadeOutput", `📈 Statistics: Оновлення статистики`, "info");
+        }
+      }
+
+      class NotificationService {
+        notify(userId, message) {
+          log(
+            "facadeOutput",
+            `🔔 NotificationService: Відправка сповіщення`,
+            "info"
+          );
+        }
+      }
+
+      // Facade
+      class LibraryFacade {
+        constructor() {
+          this.auth = new Authorization();
+          this.bookService = new BookService();
+          this.progressService = new ProgressService();
+          this.bookReader = new BookReader();
+          this.statistics = new Statistics();
+          this.notificationService = new NotificationService();
+        }
+
+        startReading(userId, bookId) {
+          stats.facadeCalls++;
+          updateStats();
+
+          log(
+            "facadeOutput",
+            `🎯 LibraryFacade.startReading() - ОДИН виклик координує все!`,
+            "success"
+          );
+
+          // 1. Перевірка доступу
+          if (!this.auth.validateToken(userId)) {
+            throw new Error("Invalid token");
+          }
+
+          if (!this.auth.checkAccess(userId, bookId)) {
+            throw new Error("Access denied");
+          }
+
+          // 2. Отримання книги
+          const book = this.bookService.getBook(bookId);
+
+          // 3. Створення сесії
+          const session = this.progressService.createSession(userId, bookId);
+
+          // 4. Відкриття книги
+          this.bookReader.openBook(bookId);
+
+          // 5. Оновлення статистики
+          this.statistics.updateStats(session);
+
+          // 6. Відправка сповіщення
+          this.notificationService.notify(
+            userId,
+            `Started reading "${book.title}"`
+          );
+
+          // 7. Повернення результату
+          log(
+            "facadeOutput",
+            `✅ Готово! Клієнт зробив 1 виклик замість 7!`,
+            "success"
+          );
+          return { session, book };
+        }
+      }
+
+      const libraryFacade = new LibraryFacade();
+
+      function testFacade() {
+        const userId = document.getElementById("facadeUserId").value;
+        const bookId = document.getElementById("facadeBookId").value;
+
+        document.getElementById("facadeOutput").innerHTML = "";
+
+        try {
+          const result = libraryFacade.startReading(userId, bookId);
+          log(
+            "facadeOutput",
+            `📖 Результат: Почато читання "${result.book.title}"`,
+            "success"
+          );
+        } catch (error) {
+          log("facadeOutput", `❌ Помилка: ${error.message}`, "error");
+        }
+      }
+
+      function testWithoutFacade() {
+        const userId = document.getElementById("facadeUserId").value;
+        const bookId = document.getElementById("facadeBookId").value;
+
+        document.getElementById("facadeOutput").innerHTML = "";
+        log(
+          "facadeOutput",
+          `БЕЗ ФАСАДУ - Клієнт викликає кожну підсистему вручну:`,
+          "warning"
+        );
+
+        const auth = new Authorization();
+        const bookService = new BookService();
+        const progressService = new ProgressService();
+        const bookReader = new BookReader();
+        const statistics = new Statistics();
+        const notificationService = new NotificationService();
+
+        // Клієнт повинен знати про всі підсистеми та їх взаємодію!
+        auth.validateToken(userId);
+        auth.checkAccess(userId, bookId);
+        const book = bookService.getBook(bookId);
+        const session = progressService.createSession(userId, bookId);
+        bookReader.openBook(bookId);
+        statistics.updateStats(session);
+        notificationService.notify(userId, `Started reading`);
+
+        log("facadeOutput", `😓 Клієнт зробив 7 окремих викликів!`, "warning");
+      }
+
+      // ============================================================================
+      // PATTERN 3: DECORATOR
+      // ============================================================================
+
+      // Component (інтерфейс)
+      class IReadable {
+        read() {
+          throw new Error("Method must be implemented");
+        }
+        getInfo() {
+          throw new Error("Method must be implemented");
+        }
+      }
+
+      // ConcreteComponent
+      class Book extends IReadable {
+        constructor(id, title, author) {
+          super();
+          this.id = id;
+          this.title = title;
+          this.author = author;
+        }
+
+        read() {
+          return `Читаю книгу: ${this.title}`;
+        }
+
+        getInfo() {
+          return {
+            type: "Book",
+            title: this.title,
+            author: this.author,
+            decorators: [],
+          };
+        }
+      }
+
+      class Audiobook extends IReadable {
+        constructor(id, title, author, duration) {
+          super();
+          this.id = id;
+          this.title = title;
+          this.author = author;
+          this.duration = duration;
+        }
+
+        read() {
+          return `Слухаю аудіокнигу: ${this.title} (${this.duration} хв)`;
+        }
+
+        getInfo() {
+          return {
+            type: "Audiobook",
+            title: this.title,
+            author: this.author,
+            duration: this.duration,
+            decorators: [],
+          };
+        }
+      }
+
+      class ScannedBook extends IReadable {
+        constructor(id, title, author, quality) {
+          super();
+          this.id = id;
+          this.title = title;
+          this.author = author;
+          this.quality = quality;
+        }
+
+        read() {
+          return `Читаю відсканову: ${this.title} (якість: ${this.quality})`;
+        }
+
+        getInfo() {
+          return {
+            type: "ScannedBook",
+            title: this.title,
+            author: this.author,
+            quality: this.quality,
+            decorators: [],
+          };
+        }
+      }
+
+      // Decorator базовий клас
+      class BookDecorator extends IReadable {
+        constructor(book) {
+          super();
+          this.book = book;
+        }
+
+        read() {
+          return this.book.read();
+        }
+
+        getInfo() {
+          return this.book.getInfo();
+        }
+      }
+
+      // ConcreteDecorators
+      class BookmarkDecorator extends BookDecorator {
+        constructor(book) {
+          super(book);
+          this.bookmarks = [];
+        }
+
+        addBookmark(page) {
+          this.bookmarks.push(page);
+          return `Закладка додана на сторінку ${page}`;
+        }
+
+        read() {
+          return this.book.read() + ` [${this.bookmarks.length} закладок]`;
+        }
+
+        getInfo() {
+          const info = this.book.getInfo();
+          info.decorators.push("Bookmarks");
+          return info;
+        }
+      }
+
+      class AnnotationDecorator extends BookDecorator {
+        constructor(book) {
+          super(book);
+          this.annotations = [];
+        }
+
+        addAnnotation(page, text) {
+          this.annotations.push({ page, text });
+          return `Нотатка додана: "${text}"`;
+        }
+
+        read() {
+          return this.book.read() + ` [${this.annotations.length} нотаток]`;
+        }
+
+        getInfo() {
+          const info = this.book.getInfo();
+          info.decorators.push("Annotations");
+          return info;
+        }
+      }
+
+      class HighlightDecorator extends BookDecorator {
+        constructor(book) {
+          super(book);
+          this.highlights = [];
+        }
+
+        addHighlight(page, text) {
+          this.highlights.push({ page, text });
+          return `Виділення додано: "${text}"`;
+        }
+
+        read() {
+          return this.book.read() + ` [${this.highlights.length} виділень]`;
+        }
+
+        getInfo() {
+          const info = this.book.getInfo();
+          info.decorators.push("Highlights");
+          return info;
+        }
+      }
+
+      function createDecoratedBook() {
+        document.getElementById("decoratorOutput").innerHTML = "";
+
+        const bookType = document.getElementById("bookType").value;
+        const addBookmarks = document.getElementById("addBookmarks").checked;
+        const addNotes = document.getElementById("addNotes").checked;
+        const addHighlights = document.getElementById("addHighlights").checked;
+
+        // Створення базової книги
+        let book;
+        if (bookType === "audiobook") {
+          book = new Audiobook(
+            "audio1",
+            "Майстер і Маргарита",
+            "Михайло Булгаков",
+            720
+          );
+          log("decoratorOutput", `📻 Створено аудіокнигу`, "info");
+        } else if (bookType === "scanned") {
+          book = new ScannedBook("scan1", "Кобзар", "Тарас Шевченко", "HD");
+          log("decoratorOutput", `📄 Створено відсканову книгу`, "info");
+        } else {
+          book = new Book(
+            "book1",
+            "Тіні забутих предків",
+            "Михайло Коцюбинський"
+          );
+          log("decoratorOutput", `📚 Створено звичайну книгу`, "info");
+        }
+
+        log("decoratorOutput", `\n🎨 Додаємо декоратори:`, "info");
+
+        // Додавання декораторів
+        if (addBookmarks) {
+          book = new BookmarkDecorator(book);
+          log("decoratorOutput", `✅ + BookmarkDecorator`, "success");
+          log("decoratorOutput", book.addBookmark(42), "info");
+          log("decoratorOutput", book.addBookmark(108), "info");
+          stats.decoratedBooks++;
+        }
+
+        if (addNotes) {
+          book = new AnnotationDecorator(book);
+          log("decoratorOutput", `✅ + AnnotationDecorator`, "success");
+          log(
+            "decoratorOutput",
+            book.addAnnotation(15, "Цікава цитата!"),
+            "info"
+          );
+          stats.decoratedBooks++;
+        }
+
+        if (addHighlights) {
+          book = new HighlightDecorator(book);
+          log("decoratorOutput", `✅ + HighlightDecorator`, "success");
+          log(
+            "decoratorOutput",
+            book.addHighlight(23, "Важливий момент"),
+            "info"
+          );
+          stats.decoratedBooks++;
+        }
+
+        updateStats();
+
+        // Виведення результату
+        log("decoratorOutput", `\n📖 Результат:`, "success");
+        log("decoratorOutput", book.read(), "success");
+
+        const info = book.getInfo();
+        const output = document.getElementById("decoratorOutput");
+        const card = document.createElement("div");
+        card.className = "book-card";
+        card.innerHTML = `
+                <div class="book-title">${info.title}</div>
+                <div class="book-author">${info.author}</div>
+                <div style="margin-top: 10px;">
+                    <strong>Тип:</strong> ${info.type}
+                    ${
+                      info.decorators.length > 0
+                        ? "<br><strong>Декоратори:</strong>"
+                        : ""
+                    }
+                    ${info.decorators
+                      .map((d) => `<span class="decorator-chip">${d}</span>`)
+                      .join("")}
+                </div>
+            `;
+        output.appendChild(card);
+      }
+
+      // ============================================================================
+      // PATTERN 4: ADAPTER
+      // ============================================================================
+
+      // Target (інтерфейс, який очікує наша система)
+      class IBookSource {
+        searchBooks(query) {
+          throw new Error("Method must be implemented");
+        }
+      }
+
+      // Adaptee 1 - Google Books API (зовнішній API з несумісним інтерфейсом)
+      class GoogleBooksAPI {
+        volumes_list(q) {
+          // Імітація відповіді Google Books API
+          return {
+            kind: "books#volumes",
+            items: [
+              {
+                id: "google_1",
+                volumeInfo: {
+                  title: "JavaScript: The Good Parts",
+                  authors: ["Douglas Crockford"],
+                  description:
+                    "Most programming languages contain good and bad parts...",
+                },
+              },
+              {
+                id: "google_2",
+                volumeInfo: {
+                  title: "Eloquent JavaScript",
+                  authors: ["Marijn Haverbeke"],
+                  description: "A modern introduction to programming...",
+                },
+              },
+            ],
+          };
+        }
+      }
+
+      // Adaptee 2 - Amazon API (зовнішній API з іншим несумісним інтерфейсом)
+      class AmazonAPI {
+        ItemSearch(keywords) {
+          // Імітація відповіді Amazon API
+          return {
+            Items: {
+              Item: [
+                {
+                  ASIN: "amazon_1",
+                  ItemAttributes: {
+                    Title: "You Don't Know JS",
+                    Author: "Kyle Simpson",
+                    ProductDescription: "A book series on JavaScript...",
+                  },
+                },
+                {
+                  ASIN: "amazon_2",
+                  ItemAttributes: {
+                    Title: "JavaScript Patterns",
+                    Author: "Stoyan Stefanov",
+                    ProductDescription:
+                      "Build better applications with coding...",
+                  },
+                },
+              ],
+            },
+          };
+        }
+      }
+
+      // BookDTO - стандартизований формат нашої системи
+      class BookDTO {
+        constructor(id, title, author, description, source) {
+          this.id = id;
+          this.title = title;
+          this.author = author;
+          this.description = description;
+          this.source = source;
+        }
+
+        toBook() {
+          return new Book(this.id, this.title, this.author);
+        }
+      }
+
+      // Adapter 1 - для Google Books API
+      class GoogleBooksAdapter extends IBookSource {
+        constructor() {
+          super();
+          this.googleAPI = new GoogleBooksAPI();
+        }
+
+        searchBooks(query) {
+          log(
+            "adapterOutput",
+            `🔌 GoogleBooksAdapter: Перетворення запиту`,
+            "info"
+          );
+
+          // Виклик зовнішнього API
+          const response = this.googleAPI.volumes_list(query);
+
+          log(
+            "adapterOutput",
+            `📥 Отримано ${response.items.length} книг від Google Books`,
+            "info"
+          );
+
+          // Перетворення формату Google Books в BookDTO
+          const books = response.items.map((item) => {
+            const volume = item.volumeInfo;
+            return new BookDTO(
+              item.id,
+              volume.title,
+              volume.authors ? volume.authors.join(", ") : "Unknown",
+              volume.description || "No description",
+              "Google Books"
+            );
+          });
+
+          log(
+            "adapterOutput",
+            `✅ Дані перетворено в BookDTO формат`,
+            "success"
+          );
+          return books;
+        }
+      }
+
+      // Adapter 2 - для Amazon API
+      class AmazonAdapter extends IBookSource {
+        constructor() {
+          super();
+          this.amazonAPI = new AmazonAPI();
+        }
+
+        searchBooks(query) {
+          log("adapterOutput", `🔌 AmazonAdapter: Перетворення запиту`, "info");
+
+          // Виклик зовнішнього API
+          const response = this.amazonAPI.ItemSearch(query);
+
+          log(
+            "adapterOutput",
+            `📥 Отримано ${response.Items.Item.length} книг від Amazon`,
+            "info"
+          );
+
+          // Перетворення формату Amazon в BookDTO
+          const books = response.Items.Item.map((item) => {
+            const attrs = item.ItemAttributes;
+            return new BookDTO(
+              item.ASIN,
+              attrs.Title,
+              attrs.Author || "Unknown",
+              attrs.ProductDescription || "No description",
+              "Amazon"
+            );
+          });
+
+          log(
+            "adapterOutput",
+            `✅ Дані перетворено в BookDTO формат`,
+            "success"
+          );
+          return books;
+        }
+      }
+
+      // BookService - працює тільки з IBookSource інтерфейсом
+      class BookSearchService {
+        constructor() {
+          this.sources = [];
+        }
+
+        addSource(source) {
+          if (source instanceof IBookSource) {
+            this.sources.push(source);
+            log(
+              "adapterOutput",
+              `➕ Додано джерело: ${source.constructor.name}`,
+              "info"
+            );
+          }
+        }
+
+        searchInSource(source, query) {
+          return source.searchBooks(query);
+        }
+
+        searchAllSources(query) {
+          log(
+            "adapterOutput",
+            `🔍 Пошук у ${this.sources.length} джерелах...`,
+            "info"
+          );
+
+          const allResults = [];
+          this.sources.forEach((source) => {
+            const results = source.searchBooks(query);
+            allResults.push(...results);
+          });
+
+          log(
+            "adapterOutput",
+            `✅ Знайдено ${allResults.length} книг у всіх джерелах`,
+            "success"
+          );
+          return allResults;
+        }
+      }
+
+      const bookSearchService = new BookSearchService();
+      bookSearchService.addSource(new GoogleBooksAdapter());
+      bookSearchService.addSource(new AmazonAdapter());
+
+      function searchGoogleBooks() {
+        const query = document.getElementById("searchQuery").value;
+        document.getElementById("adapterOutput").innerHTML = "";
+
+        log("adapterOutput", `=== ПОШУК ЧЕРЕЗ GOOGLE BOOKS ===`, "info");
+        const adapter = new GoogleBooksAdapter();
+        const results = adapter.searchBooks(query);
+        displaySearchResults(results);
+      }
+
+      function searchAmazon() {
+        const query = document.getElementById("searchQuery").value;
+        document.getElementById("adapterOutput").innerHTML = "";
+
+        log("adapterOutput", `=== ПОШУК ЧЕРЕЗ AMAZON ===`, "info");
+        const adapter = new AmazonAdapter();
+        const results = adapter.searchBooks(query);
+        displaySearchResults(results);
+      }
+
+      function searchAll() {
+        const query = document.getElementById("searchQuery").value;
+        document.getElementById("adapterOutput").innerHTML = "";
+
+        log("adapterOutput", `=== ПОШУК У ВСІХ ДЖЕРЕЛАХ ===`, "info");
+        const results = bookSearchService.searchAllSources(query);
+        displaySearchResults(results);
+      }
+
+      function displaySearchResults(books) {
+        const output = document.getElementById("adapterOutput");
+
+        books.forEach((book) => {
+          const card = document.createElement("div");
+          card.className = "book-card";
+          card.innerHTML = `
+                    <div class="book-title">${book.title}</div>
+                    <div class="book-author">${book.author}</div>
+                    <div style="margin-top: 10px; color: #666; font-size: 0.9em;">
+                        ${book.description.substring(0, 100)}...
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <span class="decorator-chip">${book.source}</span>
+                    </div>
+                `;
+          output.appendChild(card);
+        });
+      }
+
+      // ============================================================================
+      // ДЕМОНСТРАЦІЯ ПРИ ЗАВАНТАЖЕННІ
+      // ============================================================================
+
+      window.onload = function () {
+        log(
+          "proxyOutput",
+          "👋 Система готова! Натисніть кнопки для тестування патерну Proxy",
+          "info"
+        );
+        log(
+          "facadeOutput",
+          "👋 Система готова! Натисніть кнопки для тестування патерну Facade",
+          "info"
+        );
+        log(
+          "decoratorOutput",
+          '👋 Виберіть тип книги та декоратори, потім натисніть "Створити книгу"',
+          "info"
+        );
+        log(
+          "adapterOutput",
+          "👋 Введіть назву книги та натисніть кнопку для пошуку",
+          "info"
+        );
+      };
+    </script>
+  </body>
+</html>
